@@ -567,6 +567,7 @@ void Init_Load_Parameter()
    ReadPara->Add( "OPT__OUTPUT_CS",             &OPT__OUTPUT_CS,                  false,           Useless_bool,  Useless_bool   );
    ReadPara->Add( "OPT__OUTPUT_DIVVEL",         &OPT__OUTPUT_DIVVEL,              false,           Useless_bool,  Useless_bool   );
    ReadPara->Add( "OPT__OUTPUT_MACH",           &OPT__OUTPUT_MACH,                false,           Useless_bool,  Useless_bool   );
+   ReadPara->Add( "OPT__OUTPUT_SHOCK",          &OPT__OUTPUT_SHOCK,               false,           Useless_bool,  Useless_bool   );
 #  ifdef MHD
    ReadPara->Add( "OPT__OUTPUT_DIVMAG",         &OPT__OUTPUT_DIVMAG,              false,           Useless_bool,  Useless_bool   );
 #  endif
@@ -582,6 +583,13 @@ void Init_Load_Parameter()
 #  endif
 #  ifdef DUAL_ENERGY
    ReadPara->Add( "OPT__OUTPUT_DUAL_STATUS",    &OPT__OUTPUT_DUAL_STATUS,         false,           Useless_bool,  Useless_bool   );
+#  endif
+#  ifdef SHOCK_FINDER
+   ReadPara->Add( "SHOCK_LIM_XIR",              &SHOCK_LIM_XIR,                   1.03,            1.0,           NoMax_double   );
+   ReadPara->Add( "SHOCK_LIM_FS",               &SHOCK_LIM_FS,                    1.06,            1.0,           NoMax_double   );
+   ReadPara->Add( "SHOCK_VSL",                  &SHOCK_VSL,                       0.3,             0.0,           NoMax_double   );
+   ReadPara->Add( "SHOCK_MAX_RESID",            &SHOCK_MAX_RESID,                 0.0,             0.0,           NoMax_double   );
+   ReadPara->Add( "SHOCK_MIN_NEIGH",            &SHOCK_MIN_NEIGH,                 3,               0,             124            );
 #  endif
 #  endif // #if ( MODEL == HYDRO )
 #  if ( MODEL == ELBDM )

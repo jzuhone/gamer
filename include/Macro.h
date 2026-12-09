@@ -900,6 +900,23 @@
 #endif
 
 
+// number of ghost zones for the shock finder (derived fields ShockMach and ShockDiss)
+// --> the detection stencil reaches 4 cells along each axis (div(v), shock-centre declumping, upstream/downstream
+//     cells) and the isolated-cell filter reaches 2 cells further
+#if ( MODEL == HYDRO )
+#        define SHOCK_GHOST_SIZE   6
+#endif
+
+// the shock finder must be enabled at compile time by the configure option --shock_finder (macro SHOCK_FINDER)
+// --> supports non-relativistic hydro/MHD with a gamma-law gas, with or without cosmic rays
+#ifdef SHOCK_FINDER
+#  if (  MODEL != HYDRO  ||  defined SRHD  ||  ( EOS != EOS_GAMMA && EOS != EOS_COSMIC_RAY )  )
+#     error : ERROR : SHOCK_FINDER only supports HYDRO with EOS_GAMMA or EOS_COSMIC_RAY and without SRHD !!
+#  endif
+#  define SUPPORT_SHOCK_FINDER
+#endif
+
+
 // number of ghost zones for feedback
 // --> can be changed manually
 // --> set to 0 if applicable to improve performance
@@ -941,6 +958,9 @@
 #  define SRC_NXT       ( PS1 + 2*SRC_GHOST_SIZE )                // use patch as the unit
 #  define SRC_NXT_P1    ( SRC_NXT + 1 )
 #  define DER_NXT       ( PS1 + 2*DER_GHOST_SIZE )                // use patch as the unit
+#if ( MODEL == HYDRO )
+#  define SHOCK_NXT     ( PS1 + 2*SHOCK_GHOST_SIZE )              // use patch as the unit
+#endif
 #ifdef FEEDBACK
 #  define FB_NXT        ( PS2 + 2*FB_GHOST_SIZE )                 // use patch group as the unit
 #endif

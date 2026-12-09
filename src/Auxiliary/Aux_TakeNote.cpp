@@ -1709,6 +1709,7 @@ void Aux_TakeNote()
       fprintf( Note, "OPT__OUTPUT_CS                 % d\n",      OPT__OUTPUT_CS              );
       fprintf( Note, "OPT__OUTPUT_DIVVEL             % d\n",      OPT__OUTPUT_DIVVEL          );
       fprintf( Note, "OPT__OUTPUT_MACH               % d\n",      OPT__OUTPUT_MACH            );
+      fprintf( Note, "OPT__OUTPUT_SHOCK              % d\n",      OPT__OUTPUT_SHOCK           );
 #     ifdef MHD
       fprintf( Note, "OPT__OUTPUT_DIVMAG             % d\n",      OPT__OUTPUT_DIVMAG          );
 #     endif
@@ -1760,6 +1761,18 @@ void Aux_TakeNote()
       fprintf( Note, "***********************************************************************************\n" );
       fprintf( Note, "\n\n" );
 
+//    record shock-finder parameters
+#     ifdef SHOCK_FINDER
+      fprintf( Note, "Parameters of Shock Finding\n" );
+      fprintf( Note, "***********************************************************************************\n" );
+      fprintf( Note, "SHOCK_LIM_XIR                  % 14.7e\n",  SHOCK_LIM_XIR               );
+      fprintf( Note, "SHOCK_LIM_FS                   % 14.7e\n",  SHOCK_LIM_FS                );
+      fprintf( Note, "SHOCK_VSL                      % 14.7e\n",  SHOCK_VSL                   );
+      fprintf( Note, "SHOCK_MAX_RESID                % 14.7e\n",  SHOCK_MAX_RESID             );
+      fprintf( Note, "SHOCK_MIN_NEIGH                % d\n",      SHOCK_MIN_NEIGH             );
+      fprintf( Note, "***********************************************************************************\n" );
+      fprintf( Note, "\n\n" );
+#     endif
 
 //    record the parameters of yt inline analysis
 #     ifdef SUPPORT_LIBYT

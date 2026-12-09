@@ -207,6 +207,11 @@ void Flu_DerivedField_DivVel( real Out[], const real FluIn[], const real MagIn[]
 void Flu_DerivedField_Mach( real Out[], const real FluIn[], const real MagIn[], const int NFieldOut,
                             const int NCellInX, const int NCellInY, const int NCellInZ,
                             const int NGhost, const double dh );
+#ifdef SUPPORT_SHOCK_FINDER
+void Flu_DerivedField_Shock( real Out[], const real FluIn[], const real MagIn[], const int NFieldOut,
+                             const int NCellInX, const int NCellInY, const int NCellInZ,
+                             const int NGhost, const double dh );
+#endif
 #endif
 
 

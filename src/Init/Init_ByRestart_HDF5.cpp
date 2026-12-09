@@ -2452,6 +2452,7 @@ void Check_InputPara( const char *FileName, const int FormatVersion )
    LoadField( "Opt__Output_Cs",              &RS.Opt__Output_Cs,              SID, TID, NonFatal, &RT.Opt__Output_Cs,              1, NonFatal );
    LoadField( "Opt__Output_DivVel",          &RS.Opt__Output_DivVel,          SID, TID, NonFatal, &RT.Opt__Output_DivVel,          1, NonFatal );
    LoadField( "Opt__Output_Mach",            &RS.Opt__Output_Mach,            SID, TID, NonFatal, &RT.Opt__Output_Mach,            1, NonFatal );
+   LoadField( "Opt__Output_Shock",           &RS.Opt__Output_Shock,           SID, TID, NonFatal, &RT.Opt__Output_Shock,           1, NonFatal );
 #  ifdef MHD
    LoadField( "Opt__Output_DivMag",          &RS.Opt__Output_DivMag,          SID, TID, NonFatal, &RT.Opt__Output_DivMag,          1, NonFatal );
 #  endif
@@ -2467,6 +2468,13 @@ void Check_InputPara( const char *FileName, const int FormatVersion )
 #  endif
 #  ifdef DUAL_ENERGY
    LoadField( "Opt__Output_Dual_Status",     &RS.Opt__Output_Dual_Status,     SID, TID, NonFatal, &RT.Opt__Output_Dual_Status,     1, NonFatal );
+#  endif
+#  ifdef SHOCK_FINDER
+   LoadField( "Shock_Lim_Xir",               &RS.Shock_Lim_Xir,               SID, TID, NonFatal, &RT.Shock_Lim_Xir,               1, NonFatal );
+   LoadField( "Shock_Lim_Fs",                &RS.Shock_Lim_Fs,                SID, TID, NonFatal, &RT.Shock_Lim_Fs,                1, NonFatal );
+   LoadField( "Shock_Vsl",                   &RS.Shock_Vsl,                   SID, TID, NonFatal, &RT.Shock_Vsl,                   1, NonFatal );
+   LoadField( "Shock_Max_Resid",             &RS.Shock_Max_Resid,             SID, TID, NonFatal, &RT.Shock_Max_Resid,             1, NonFatal );
+   LoadField( "Shock_Min_Neigh",             &RS.Shock_Min_Neigh,             SID, TID, NonFatal, &RT.Shock_Min_Neigh,             1, NonFatal );
 #  endif
 #  endif // #if ( MODEL == HYDRO )
 #  if ( MODEL == ELBDM )
