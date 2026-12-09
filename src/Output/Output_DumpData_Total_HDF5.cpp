@@ -886,6 +886,7 @@ void Output_DumpData_Total_HDF5( const char *FileName )
    real (*Shock_MagFC)[NCOMP_MAG  ][ (SHOCK_NXT+1)*SQR(SHOCK_NXT) ] = NULL;
    real (*Shock_MagCC)             [ CUBE(SHOCK_NXT)            ] = NULL;
    real (*Shock_Out)               [ CUBE(PS1)                  ] = NULL;
+   real  *Shock_Cache                                             = NULL;   // holds ShockDiss and ShockResid of all patches at one level
    if ( OPT__OUTPUT_SHOCK )
    {
       Shock_FluIn = new real [Der_NP][NCOMP_TOTAL][ CUBE(SHOCK_NXT) ];
@@ -1185,45 +1186,68 @@ void Output_DumpData_Total_HDF5( const char *FileName )
 
 //             d-6b. shock Mach number, dissipation rate, and energy-flux consistency residual
 #              ifdef SHOCK_FINDER
+//             the three fields are computed together by one call to the shock finder per patch
+//             --> when dumping ShockMach (the first of the three, since their dump indices are consecutive), compute all
+//                 three fields for all patches at this level, store ShockMach in FieldData[], and keep ShockDiss and
+//                 ShockResid in Shock_Cache[] until they are dumped
                else if ( v == ShockMachDumpIdx  ||  v == ShockDissDumpIdx  ||  v == ShockResidDumpIdx )
                {
-                  for (int PID0=0; PID0<amr->NPatchComma[lv][1]; PID0+=8)
+                  const size_t ShockCacheSize1Field = (size_t)amr->NPatchComma[lv][1]*CUBE(PS1);
+
+                  if ( v != ShockMachDumpIdx )
                   {
-//                   prepare the input fields with SHOCK_GHOST_SIZE ghost zones
-                     Prepare_PatchData( lv, Time[lv], Shock_FluIn[0][0], Shock_MagFC[0][0], SHOCK_GHOST_SIZE, 1, &PID0,
-                                        _TOTAL, _MAG, OPT__FLU_INT_SCHEME, OPT__MAG_INT_SCHEME, UNIT_PATCH, NSIDE_26,
-                                        IntPhase_No, OPT__BC_FLU, BC_POT_NONE, MinDens_No, MinPres_No, MinTemp_No, MinEntr_No,
-                                        DE_Consistency_No );
+                     if ( Shock_Cache == NULL )   Aux_Error( ERROR_INFO, "Shock_Cache has not been filled !!\n" );
 
-                     for (int LocalID=0; LocalID<8; LocalID++)
+//                   ShockDiss and ShockResid are stored in the first and second halves of Shock_Cache[], respectively
+                     memcpy( FieldData, Shock_Cache + ( ( v == ShockDissDumpIdx ) ? 0 : ShockCacheSize1Field ),
+                             ShockCacheSize1Field*sizeof(real) );
+
+                     if ( v == ShockResidDumpIdx )   { delete [] Shock_Cache;   Shock_Cache = NULL; }
+                  }
+
+                  else
+                  {
+                     Shock_Cache = new real [ 2*ShockCacheSize1Field ];
+
+                     for (int PID0=0; PID0<amr->NPatchComma[lv][1]; PID0+=8)
                      {
-//                      convert B field from face-centered to cell-centered
-#                       ifdef MHD
-                        for (int k=0; k<SHOCK_NXT; k++)
-                        for (int j=0; j<SHOCK_NXT; j++)
-                        for (int i=0; i<SHOCK_NXT; i++)
+//                      prepare the input fields with SHOCK_GHOST_SIZE ghost zones
+                        Prepare_PatchData( lv, Time[lv], Shock_FluIn[0][0], Shock_MagFC[0][0], SHOCK_GHOST_SIZE, 1, &PID0,
+                                           _TOTAL, _MAG, OPT__FLU_INT_SCHEME, OPT__MAG_INT_SCHEME, UNIT_PATCH, NSIDE_26,
+                                           IntPhase_No, OPT__BC_FLU, BC_POT_NONE, MinDens_No, MinPres_No, MinTemp_No, MinEntr_No,
+                                           DE_Consistency_No );
+
+                        for (int LocalID=0; LocalID<8; LocalID++)
                         {
-                           const int IdxCC = IDX321( i, j, k, SHOCK_NXT, SHOCK_NXT );
-                           real B_CC[NCOMP_MAG];
+//                         convert B field from face-centered to cell-centered
+#                          ifdef MHD
+                           for (int k=0; k<SHOCK_NXT; k++)
+                           for (int j=0; j<SHOCK_NXT; j++)
+                           for (int i=0; i<SHOCK_NXT; i++)
+                           {
+                              const int IdxCC = IDX321( i, j, k, SHOCK_NXT, SHOCK_NXT );
+                              real B_CC[NCOMP_MAG];
 
-                           MHD_GetCellCenteredBField( B_CC, Shock_MagFC[LocalID][MAGX], Shock_MagFC[LocalID][MAGY],
-                                                      Shock_MagFC[LocalID][MAGZ], SHOCK_NXT, SHOCK_NXT, SHOCK_NXT, i, j, k );
+                              MHD_GetCellCenteredBField( B_CC, Shock_MagFC[LocalID][MAGX], Shock_MagFC[LocalID][MAGY],
+                                                         Shock_MagFC[LocalID][MAGZ], SHOCK_NXT, SHOCK_NXT, SHOCK_NXT, i, j, k );
 
-                           Shock_MagCC[MAGX][IdxCC] = B_CC[MAGX];
-                           Shock_MagCC[MAGY][IdxCC] = B_CC[MAGY];
-                           Shock_MagCC[MAGZ][IdxCC] = B_CC[MAGZ];
-                        }
-#                       endif
+                              Shock_MagCC[MAGX][IdxCC] = B_CC[MAGX];
+                              Shock_MagCC[MAGY][IdxCC] = B_CC[MAGY];
+                              Shock_MagCC[MAGZ][IdxCC] = B_CC[MAGZ];
+                           }
+#                          endif
 
-//                      compute both shock fields and store the one being dumped
-//###OPTIMIZATION: the two fields are computed together but dumped one at a time, so the shock finder runs twice
-                        const int PID = PID0 + LocalID;
-                        Flu_DerivedField_Shock( Shock_Out[0], Shock_FluIn[LocalID][0], ( Shock_MagCC == NULL ) ? NULL : Shock_MagCC[0],
-                                                3, SHOCK_NXT, SHOCK_NXT, SHOCK_NXT, SHOCK_GHOST_SIZE, amr->dh[lv] );
+//                         compute all three shock fields and store them
+                           const int PID = PID0 + LocalID;
+                           Flu_DerivedField_Shock( Shock_Out[0], Shock_FluIn[LocalID][0], ( Shock_MagCC == NULL ) ? NULL : Shock_MagCC[0],
+                                                   3, SHOCK_NXT, SHOCK_NXT, SHOCK_NXT, SHOCK_GHOST_SIZE, amr->dh[lv] );
 
-                        memcpy( FieldData[PID], Shock_Out[ ( v == ShockMachDumpIdx ) ? 0 : ( v == ShockDissDumpIdx ) ? 1 : 2 ], FieldSizeOnePatch );
-                     } // for (int LocalID=0; LocalID<8; LocalID++)
-                  } // for (int PID0=0; PID0<amr->NPatchComma[lv][1]; PID0+=8)
+                           memcpy( FieldData[PID],                                            Shock_Out[0], FieldSizeOnePatch );
+                           memcpy( Shock_Cache + (size_t)PID*CUBE(PS1),                       Shock_Out[1], FieldSizeOnePatch );
+                           memcpy( Shock_Cache + ShockCacheSize1Field + (size_t)PID*CUBE(PS1), Shock_Out[2], FieldSizeOnePatch );
+                        } // for (int LocalID=0; LocalID<8; LocalID++)
+                     } // for (int PID0=0; PID0<amr->NPatchComma[lv][1]; PID0+=8)
+                  } // if ( v != ShockMachDumpIdx ) ... else
                } // if ( v == ShockMachDumpIdx  ||  v == ShockDissDumpIdx  ||  v == ShockResidDumpIdx )
 #              endif // #ifdef SHOCK_FINDER
 
@@ -1624,6 +1648,7 @@ void Output_DumpData_Total_HDF5( const char *FileName )
 #  ifdef SHOCK_FINDER
    delete [] Shock_FluIn;
    delete [] Shock_Out;
+   delete [] Shock_Cache;
    delete [] Shock_MagFC;
    delete [] Shock_MagCC;
 #  endif
