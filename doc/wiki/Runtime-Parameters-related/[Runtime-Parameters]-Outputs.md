@@ -237,7 +237,7 @@ Requires compiling with `--shock_finder=true` (macro `SHOCK_FINDER`).
     * **Restriction:**
 Only supported by the HDF5 output (`OPT__OUTPUT_TOTAL=1`). Requires `MODEL=HYDRO`, `EOS=EOS_GAMMA` or `EOS_COSMIC_RAY`, and no `SRHD`. With cosmic rays, `ShockMach` uses the effective sound speed and the total (gas+CR) pressure jump, and `ShockDiss` is the total dissipation (gas + CR terms); CR acceleration is not modeled separately.
 
-* <a name="OPT__OUTPUT_DIVMAG"></a>
+<a name="OPT__OUTPUT_DIVMAG"></a>
 * #### `OPT__OUTPUT_DIVMAG` &ensp; (0=off, 1=on) &ensp; [0]
     * **Description:**
 Output $|\nabla \cdot B| \Delta h / |B|$, where $B$ is the magnetic field
