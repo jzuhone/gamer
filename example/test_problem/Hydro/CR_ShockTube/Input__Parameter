@@ -283,6 +283,7 @@ OPT__OUTPUT_PAR_DENS          1           # output the particle or total mass de
                                           # (0=off, 1=particle mass density, 2=total mass density) [1] ##OPT__OUTPUT_TOTAL ONLY##
 OPT__OUTPUT_PAR_POT           0           # output the gravitational potential interpolated onto each particle [0] ##PARTICLE & GRAVITY & STORE_PAR_POT ONLY##
 OPT__OUTPUT_CC_MAG            1           # output **cell-centered** magnetic field (necessary for yt analysis) [1] ##MHD ONLY##
+OPT__OUTPUT_SHOCK             0           # output shock Mach number and dissipation rate (ShockMach, ShockDiss, ShockResid) [0] ##SHOCK_FINDER ONLY##
 OPT__OUTPUT_MODE              2           # (1=const step, 2=const dt, 3=dump table) -> edit "Input__DumpTable" for 3
 OUTPUT_STEP                   5           # output data every OUTPUT_STEP step ##OPT__OUTPUT_MODE==1 ONLY##
 OUTPUT_DT                     0.0001      # output data every OUTPUT_DT time interval ##OPT__OUTPUT_MODE==2 ONLY##
@@ -291,6 +292,14 @@ OUTPUT_PART_Y                 0.0         # y coordinate for OPT__OUTPUT_PART [-
 OUTPUT_PART_Z                 0.0         # z coordinate for OPT__OUTPUT_PART [-1.0]
 INIT_DUMPID                  -1           # set the first dump ID (<0=auto) [-1]
 OUTPUT_DIR                    .           # set the output directory [.]
+
+
+# shock finder (SHOCK_FINDER only; used when OPT__OUTPUT_SHOCK is on)
+SHOCK_LIM_XIR                 1.03        # minimum density compression ratio to flag a shock candidate cell (>1.0) [1.03]
+SHOCK_LIM_FS                  1.06        # minimum fast/slow magnetosonic Mach number to accept a shock (>=1.0) [1.06]
+SHOCK_VSL                     0.3         # minimum slow magnetosonic speed in units of the upstream sound speed (>=0.0) [0.3]
+SHOCK_MAX_RESID               0.0         # discard detections whose energy-flux consistency residual (ShockResid) exceeds this value (<=0: off) [0.0]
+SHOCK_MIN_NEIGH               3           # isolated-cell filter: min number of shocked neighbors in the 5x5x5 cells to keep a detection (0~124) [3]
 
 
 # yt inline analysis (SUPPORT_LIBYT only)
