@@ -899,6 +899,18 @@ void Output_DumpData_Total_HDF5( const char *FileName )
 #  endif
 
 
+// the shock finder needs SHOCK_GHOST_SIZE ghost zones, which can exceed the number of ghost zones (Flu_ParaBuf) that the
+// buffer patches received during the evolution --> the outer cells of the buffer patches are then uninitialized (or stale)
+// and would corrupt the ghost zones prepared by Prepare_PatchData() (e.g., an infinite B field in the interpolation)
+// --> refresh the buffer patches of all levels with SHOCK_GHOST_SIZE ghost zones
+//     (must be called by all ranks, including those without any patch)
+#  ifdef SHOCK_FINDER
+   if ( OPT__OUTPUT_SHOCK  &&  SHOCK_GHOST_SIZE > Flu_ParaBuf )
+      for (int lv=0; lv<NLEVEL; lv++)
+         Buf_GetBufferData( lv, amr->FluSg[lv], amr->MagSg[lv], NULL_INT, DATA_GENERAL, _TOTAL, _MAG, SHOCK_GHOST_SIZE, USELB_YES );
+#  endif
+
+
 // output one level at a time so that data at the same level are consecutive on disk (even for multiple ranks)
    for (int lv=0; lv<NLEVEL; lv++)
    {
