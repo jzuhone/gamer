@@ -40,8 +40,10 @@ void Init_Parallelization()
    IntGhostSize_Flu = MAX( IntGhostSize_Flu, NGhost_RefFlu );
 
 #  ifdef TRACER
-   if ( amr->Par->GhostSizeTracer > 0 )
-   IntGhostSize_Flu = MAX( IntGhostSize_Flu, (amr->Par->GhostSizeTracer+1)/2 + NGhost_Flu );
+// mapping derived fields onto tracers requires an extra DER_GHOST_SIZE ghost zones (see Par_Output_TracerParticle_Mesh())
+   const int TracerGhostTot = amr->Par->GhostSizeTracer + ( OPT__OUTPUT_PAR_MESH ? DER_GHOST_SIZE : 0 );
+   if ( TracerGhostTot > 0 )
+   IntGhostSize_Flu = MAX( IntGhostSize_Flu, (TracerGhostTot+1)/2 + NGhost_Flu );
 #  endif
 
 #  ifdef GRAVITY
@@ -74,6 +76,11 @@ void Init_Parallelization()
 // for the **fine-grid** B field used in the div(B)-free interpolation in InterpolateGhostZone()
 // --> these additional fine-grid buffer zones are NOT required in pure-hydro simulations
    IntGhostSize_Mag = MAX( IntGhostSize_Mag, ((FLU_GHOST_SIZE+1)/2)*2 );
+
+#  ifdef TRACER
+   if ( TracerGhostTot > 0 )
+   IntGhostSize_Mag = MAX( IntGhostSize_Mag, (TracerGhostTot+1)/2 + NGhost_Mag );
+#  endif
 #  endif
 
 #  ifdef FEEDBACK

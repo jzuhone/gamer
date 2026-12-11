@@ -13,7 +13,9 @@ static long Par_Get_MeshIndex( const char *InputLabel );
 //
 // Note        :  1. Invoked by Par_Init_Attribute_Mesh()
 //                2. Similar to GetFieldIndex(), but supports derived fields
-//                3. Return Idx_Undefined if the target field cannot be found
+//                3. User-defined derived fields can be specified only if OPT__OUTPUT_USER_FIELD is enabled
+//                   (since UserDerField_Label[] is initialized by Init_DerivedField_User_Ptr() only in that case)
+//                4. Return Idx_Undefined if the target field cannot be found
 //
 // Parameter   :  InputLabel : Target field label
 //
@@ -46,7 +48,19 @@ long Par_Get_MeshIndex( const char *InputLabel )
 #  ifdef GRAVITY
    if (  strcmp( "Pote", InputLabel ) == 0  )   return _POTE;
 #  endif
-//###REVISE: support derived fields defined in Flu_DerivedField_BuiltIn() and Flu_DerivedField_User()
+
+// derived fields defined in Flu_DerivedField_BuiltIn()
+   if (  strcmp( "DivVel", InputLabel ) == 0  )   return _PARMESH_DIVVEL;
+   if (  strcmp( "Mach",   InputLabel ) == 0  )   return _PARMESH_MACH;
+
+// derived fields defined in Flu_DerivedField_User()
+// --> UserDerField_Num is non-zero only if OPT__OUTPUT_USER_FIELD is enabled
+   if ( NCOMP_TOTAL + NDERIVE + 2 + UserDerField_Num > 8*(int)sizeof(long) - 1 )
+      Aux_Error( ERROR_INFO, "too many fields to be represented by a bitwise index (NCOMP_TOTAL %d, UserDerField_Num %d) !!\n",
+                 NCOMP_TOTAL, UserDerField_Num );
+
+   for (int v=0; v<UserDerField_Num; v++)
+      if (  strcmp( UserDerField_Label[v], InputLabel ) == 0  )   return _PARMESH_USER(v);
 #  endif // #if ( MODEL == HYDRO )
 
 

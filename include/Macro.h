@@ -460,6 +460,15 @@
 #  define _DERIVED            ( _VELX | _VELY | _VELZ | _VELR | _PRES | _TEMP | _ENTR | _EINT | _MAGX_CC | _MAGY_CC | _MAGZ_CC | _MAGE_CC )
 #  define NDERIVE             12
 
+// bitwise indices of the derived fields supported by Par_Output_TracerParticle_Mesh() that are computed
+// by Flu_DerivedField_BuiltIn() and Flu_DerivedField_User()
+// --> follow the bits of _DERIVED and are NOT part of _DERIVED (i.e., cannot be passed to Prepare_PatchData())
+// --> user-defined fields use _PARMESH_USER(v) for v=0 ... UserDerField_Num-1
+#  define _PARMESH_DIVVEL     ( 1L << (NCOMP_TOTAL+NDERIVE+0) )
+#  define _PARMESH_MACH       ( 1L << (NCOMP_TOTAL+NDERIVE+1) )
+#  define _PARMESH_USER(v)    ( 1L << (NCOMP_TOTAL+NDERIVE+2+(v)) )
+#  define _PARMESH_USER_ALL   ( ((1L << DER_NOUT_MAX) - 1L) << (NCOMP_TOTAL+NDERIVE+2) )
+
 
 #elif ( MODEL == ELBDM )
 // field indices of fluid[] --> element of [0 ... NCOMP_FLUID-1]
