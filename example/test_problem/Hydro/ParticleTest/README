@@ -29,5 +29,12 @@ Note:
 8. Set OPT__OUTPUT_PAR_MESH = 1 to output the mesh attributes, as listed in
    Input__Par_Mesh, to tracer particles. Use the python script "check_mesh2tracer.py"
    to verify the mesh attributes recorded in the HDF5 snapshots.
+   Use "check_mesh2tracer_derived.py" to compare the mesh attributes with the grid
+   fields stored in the same snapshot (also works with refinement). It checks any field
+   in Input__Par_Mesh that is also output on the grid, e.g., Dens, DivVel
+   (OPT__OUTPUT_DIVVEL=1), Mach (OPT__OUTPUT_MACH=1), and user-defined derived fields
+   (OPT__OUTPUT_USER_FIELD=1). Tracers near coarse-fine boundaries are skipped.
+   See the directory "mesh2tracer_derived/" for a ready-to-use refined setup with DivVel
+   and Mach.
 9. Use the python script "track_particle.py" to track the position and velocity
    of particles by UID or index.

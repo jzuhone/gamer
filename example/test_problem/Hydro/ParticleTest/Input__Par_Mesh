@@ -1,6 +1,8 @@
 # List of supported labels in different models:
 #   HYDRO : Dens, MomX, MomY, MomZ, Engy, VelX, VelY, VelZ, Pres, Temp, Entr, Eint
 #           [, Pote] [, MagX, MagY, MagZ, MagE]
+#           [, DivVel, Mach]   (built-in derived fields in Flu_DerivedField_BuiltIn())
+#           [, user-defined derived fields]   (labels set in UserDerField_Label[]; requires OPT__OUTPUT_USER_FIELD = 1)
 #   ELBDM : Dens, Real, Imag [, Pote]
 #
 # Note:
