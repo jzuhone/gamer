@@ -14,7 +14,8 @@ Related options:
 
 Other related parameters:
 [[OPT__OUTPUT_SHOCK | [Runtime-Parameters]-Outputs#OPT__OUTPUT_SHOCK]] (enables the output),
-[[OPT__OUTPUT_TOTAL | [Runtime-Parameters]-Outputs#OPT__OUTPUT_TOTAL]] (the shock fields are written only to the HDF5 total dump)
+[[OPT__OUTPUT_TOTAL | [Runtime-Parameters]-Outputs#OPT__OUTPUT_TOTAL]] (the shock fields are written only to the HDF5 total dump),
+[[OPT__OUTPUT_PAR_SHOCK | [Runtime-Parameters]-Outputs#OPT__OUTPUT_PAR_SHOCK]] (adds the shock fields to tracer particles)
 
 
 ## Remarks
@@ -35,6 +36,14 @@ minimum of $\nabla \cdot v$ is taken as the shock centre. The upstream and downs
 (the lower-density one is upstream). The Mach number follows from the Rankine-Hugoniot jump conditions, shocks are
 classified as fast or slow, and isolated detections are removed. Each cell keeps the strongest detection among the three axes.
 Because the stencil is wide, each patch is prepared with 6 ghost zones (`SHOCK_GHOST_SIZE`).
+
+### Tracer Particles
+When tracer particles are also enabled ([[--tracer | [Installation]-Option-List#--tracer]]), `OPT__OUTPUT_SHOCK=1`, and [[OPT__OUTPUT_PAR_SHOCK | [Runtime-Parameters]-Outputs#OPT__OUTPUT_PAR_SHOCK]]`=1` (the default),
+the HDF5 snapshots contain two more particle attributes, `MeshShockMach` and `MeshShockDiss`, which hold the shock Mach
+number and the shock dissipation rate of the cell containing each tracer particle (non-tracer particles are set to the maximum
+single-precision floating-point value, as for the other mesh-mapped attributes).
+Unlike the other tracer attributes in `Input__Par_Mesh`, these are always mapped with the nearest-grid-point scheme and
+`PAR_TR_INTERP` has no effect on them, since interpolating across a shock front would average the pre- and post-shock values.
 
 ### Supported Configurations
 Non-relativistic hydro and MHD with `EOS_GAMMA` or `EOS_COSMIC_RAY`; `SRHD` and other EoSs are not supported.

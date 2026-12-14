@@ -51,6 +51,7 @@ Only used when `OPT__OUTPUT_SHOCK=1`.
 
 
 ## Remarks
+The parameter [OPT__OUTPUT_PAR_SHOCK](%5BRuntime-Parameters%5D-Outputs#OPT__OUTPUT_PAR_SHOCK), which adds the shock Mach number and dissipation rate to tracer particles, is described on the Outputs page.
 
 
 <br>

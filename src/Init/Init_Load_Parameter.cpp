@@ -544,6 +544,11 @@ void Init_Load_Parameter()
 #  else
    ReadPara->Add( "OPT__OUTPUT_PAR_MESH",       &OPT__OUTPUT_PAR_MESH,            false,           Useless_bool,  Useless_bool   );
 #  endif
+#  if ( defined TRACER  &&  defined SHOCK_FINDER )
+   ReadPara->Add( "OPT__OUTPUT_PAR_SHOCK",      &OPT__OUTPUT_PAR_SHOCK,           true,            Useless_bool,  Useless_bool   );
+#  else
+   ReadPara->Add( "OPT__OUTPUT_PAR_SHOCK",      &OPT__OUTPUT_PAR_SHOCK,           false,           Useless_bool,  Useless_bool   );
+#  endif
 #  endif
    ReadPara->Add( "OPT__OUTPUT_BASEPS",         &OPT__OUTPUT_BASEPS,              false,           Useless_bool,  Useless_bool   );
    ReadPara->Add( "OPT__OUTPUT_BASE",           &OPT__OUTPUT_BASE,                false,           Useless_bool,  Useless_bool   );

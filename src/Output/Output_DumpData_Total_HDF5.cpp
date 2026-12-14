@@ -1686,7 +1686,7 @@ void Output_DumpData_Total_HDF5( const char *FileName )
    long  MaxNPar1Lv, NParInBuf, ParID;
 
 // prepare particle attributes mapped from mesh quantities
-   if ( OPT__OUTPUT_PAR_MESH )   Par_Output_TracerParticle_Mesh();
+   if ( amr->Par->Mesh_Attr_Num > 0 )   Par_Output_TracerParticle_Mesh();
 
 
 // 6-1. initialize variables
@@ -3241,6 +3241,7 @@ void FillIn_InputPara( InputPara_t &InputPara, const int NFieldStored, char Fiel
 #  ifdef PARTICLE
    InputPara.Opt__Output_Par_Mode        = OPT__OUTPUT_PAR_MODE;
    InputPara.Opt__Output_Par_Mesh        = OPT__OUTPUT_PAR_MESH;
+   InputPara.Opt__Output_Par_Shock       = OPT__OUTPUT_PAR_SHOCK;
 #  endif
    InputPara.Opt__Output_BasePS          = OPT__OUTPUT_BASEPS;
    InputPara.Opt__Output_Base            = OPT__OUTPUT_BASE;
@@ -4359,6 +4360,7 @@ void GetCompound_InputPara( hid_t &H5_TypeID, const int NFieldStored )
 #  ifdef PARTICLE
    H5Tinsert( H5_TypeID, "Opt__Output_Par_Mode",        HOFFSET(InputPara_t,Opt__Output_Par_Mode       ), H5T_NATIVE_INT              );
    H5Tinsert( H5_TypeID, "Opt__Output_Par_Mesh",        HOFFSET(InputPara_t,Opt__Output_Par_Mesh       ), H5T_NATIVE_INT              );
+   H5Tinsert( H5_TypeID, "Opt__Output_Par_Shock",       HOFFSET(InputPara_t,Opt__Output_Par_Shock      ), H5T_NATIVE_INT              );
 #  endif
    H5Tinsert( H5_TypeID, "Opt__Output_BasePS",          HOFFSET(InputPara_t,Opt__Output_BasePS         ), H5T_NATIVE_INT              );
    H5Tinsert( H5_TypeID, "Opt__Output_Base",            HOFFSET(InputPara_t,Opt__Output_Base           ), H5T_NATIVE_INT              );

@@ -1686,6 +1686,9 @@ void Aux_TakeNote()
       fprintf( Note, "OPT__OUTPUT_PAR_MODE           % d\n",      OPT__OUTPUT_PAR_MODE        );
 #     ifdef TRACER
       fprintf( Note, "OPT__OUTPUT_PAR_MESH           % d\n",      OPT__OUTPUT_PAR_MESH        );
+#     ifdef SHOCK_FINDER
+      fprintf( Note, "OPT__OUTPUT_PAR_SHOCK          % d\n",      OPT__OUTPUT_PAR_SHOCK       );
+#     endif
 #     endif
 #     endif
       fprintf( Note, "OPT__OUTPUT_BASEPS             % d\n",      OPT__OUTPUT_BASEPS          );

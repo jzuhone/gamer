@@ -6,6 +6,7 @@ Parameters described on this page:
 [OPT__OUTPUT_USER](#OPT__OUTPUT_USER), &nbsp;
 [OPT__OUTPUT_PAR_MODE](#OPT__OUTPUT_PAR_MODE), &nbsp;
 [OPT__OUTPUT_PAR_MESH](#OPT__OUTPUT_PAR_MESH), &nbsp;
+[OPT__OUTPUT_PAR_SHOCK](#OPT__OUTPUT_PAR_SHOCK), &nbsp;
 [OPT__OUTPUT_BASEPS](#OPT__OUTPUT_BASEPS), &nbsp;
 [OPT__OUTPUT_BASE](#OPT__OUTPUT_BASE), &nbsp;
 [OPT__OUTPUT_POT](#OPT__OUTPUT_POT), &nbsp;
@@ -116,6 +117,20 @@ Map mesh attributes to tracer particles and output them in the HDF5 snapshots.
 Edit `Input__Par_Mesh` to specify the desired mesh attributes. An example file can be found at `example/input/Input__Par_Mesh`.
     * **Restriction:**
 Only applicable when enabling [[--tracer | [Installation]-Option-List#--tracer]] and setting [OPT__OUTPUT_TOTAL](#OPT__OUTPUT_TOTAL) to 1.
+
+<a name="OPT__OUTPUT_PAR_SHOCK"></a>
+* #### `OPT__OUTPUT_PAR_SHOCK` &ensp; (0=off, 1=on) &ensp; [1]
+    * **Description:**
+Add the shock Mach number and the shock dissipation rate (`MeshShockMach` and `MeshShockDiss`) computed by the
+[[shock finder | Shock-Finder]] to the tracer particles in the HDF5 snapshots.
+Unlike the other mesh attributes (see [OPT__OUTPUT_PAR_MESH](#OPT__OUTPUT_PAR_MESH)), they are always mapped from the mesh
+with the nearest-grid-point scheme, regardless of
+[PAR_TR_INTERP](%5BRuntime-Parameters%5D-Particles#PAR_TR_INTERP), since any other scheme would average the field across the shock front.
+They do not depend on `OPT__OUTPUT_PAR_MESH` or `Input__Par_Mesh`.
+    * **Restriction:**
+Only applicable when enabling [[--tracer | [Installation]-Option-List#--tracer]] and [[--shock_finder | [Installation]-Option-List#--shock_finder]],
+and setting [OPT__OUTPUT_SHOCK](#OPT__OUTPUT_SHOCK) and [OPT__OUTPUT_TOTAL](#OPT__OUTPUT_TOTAL) to 1.
+Reset to 0 if `TRACER` or `SHOCK_FINDER` is disabled.
 
 <a name="OPT__OUTPUT_BASEPS"></a>
 * #### `OPT__OUTPUT_BASEPS` &ensp; (0=off, 1=on) &ensp; [0]

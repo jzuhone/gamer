@@ -190,7 +190,11 @@ void Init_GAMER( int *argc, char ***argv )
 
 // initialize variables for dumping particle attributes mapped from mesh quantities
 #  ifdef PARTICLE
-   if ( OPT__OUTPUT_PAR_MESH )   Par_Init_Attribute_Mesh();
+   bool Init_ParMesh = OPT__OUTPUT_PAR_MESH;
+#  if ( defined TRACER  &&  defined SHOCK_FINDER )
+   if ( OPT__OUTPUT_SHOCK  &&  OPT__OUTPUT_PAR_SHOCK )   Init_ParMesh = true;   // for the tracer-particle shock attributes
+#  endif
+   if ( Init_ParMesh )   Par_Init_Attribute_Mesh();
 #  endif
 
 

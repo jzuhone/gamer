@@ -20,6 +20,14 @@
 
 void Aux_Error( const char *File, const int Line, const char *Func, const char *Format, ... );
 
+// special values of Mesh_Attr_Idx[] for the tracer-particle attributes computed by the shock finder
+// --> they are not fields that can be prepared by Prepare_PatchData()
+// --> they are always mapped from the mesh with the nearest-grid-point (NGP) scheme, irrespective of PAR_TR_INTERP,
+//     since any other scheme would average the field across the shock front
+// --> must be negative and different from Idx_Undefined (-1)
+const long Par_MeshIdx_ShockMach = -2;
+const long Par_MeshIdx_ShockDiss = -3;
+
 
 
 

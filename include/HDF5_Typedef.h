@@ -858,6 +858,7 @@ struct InputPara_t
 #  ifdef PARTICLE
    int    Opt__Output_Par_Mode;
    int    Opt__Output_Par_Mesh;
+   int    Opt__Output_Par_Shock;
 #  endif
    int    Opt__Output_BasePS;
    int    Opt__Output_Base;
