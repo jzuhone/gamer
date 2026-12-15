@@ -716,15 +716,27 @@ def load_arguments( sys_setting : SystemSetting ):
                          help="Enable cosmic-ray diffusion. Must enable <--mhd> and <--cosmic_ray>.\n"
                        )
 
+    parser.add_argument( "--viscosity", type=str2bool, metavar="BOOLEAN", gamer_name="VISCOSITY",
+                         default=False,
+                         constraint={ True:{"comoving":False, "flu_scheme":["MHM", "MHM_RP"]}},
+                         help="Enable viscosity. Must enable <--hydro\n"
+	               )
+
+    parser.add_argument( "--conduction", type=str2bool, metavar="BOOLEAN", gamer_name="CONDUCTION",
+                         default=False,
+                         constraint={ True:{"comoving":False, "flu_scheme":["MHM", "MHM_RP"]}},
+		                 help="Enable conduction. Must enable <--hydro.\n"
+                       )
+
     # A.7 shock finder
     parser.add_argument( "--shock_finder", type=str2bool, metavar="BOOLEAN", gamer_name="SHOCK_FINDER",
                          default=False,
                          depend={"model":"HYDRO"},
                          constraint={ True:{"model":"HYDRO", "eos":["GAMMA", "COSMIC_RAY"], "srhd":False} },
-                         help="Enable the shock finder, which computes the shock Mach number, dissipation rate, and "\
-                              "energy-flux consistency residual as derived fields (see <OPT__OUTPUT_SHOCK>). "\
+                         help="Enable the shock finder, which computes the shock Mach number, dissipation rate, and " \
+                              "energy-flux consistency residual as derived fields (see <OPT__OUTPUT_SHOCK>). " \
                               "Must use <--eos=GAMMA> or <--eos=COSMIC_RAY> and disable <--srhd>.\n"
-                       )
+                         )
 
     # B. miscellaneous options
     parser.add_argument( "--nlevel", type=int, metavar="INTEGER", gamer_name="NLEVEL",
