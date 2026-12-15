@@ -97,6 +97,12 @@ disabled). See the "Restriction" of each option carefully.
 |:---:|:---:|:---:|---|---|---|
 | `--cr_diffusion` |  `true`, `false`| `false` | Cosmic-ray diffusion | Must enable both `--cosmic_ray` and `--mhd` | <a name="--cr_diffusion"></a> `CR_DIFFUSION` |
 
+## Shock Finder Options
+
+| &#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192;&#8192; | Options | Default | Description | Dependencies | Macro |
+|:---:|:---:|:---:|---|---|---|
+| `--shock_finder` |  `true`, `false`| `false` | Shock finder (shock Mach number, dissipation rate, and consistency residual as derived fields) | Must use `--eos=GAMMA` or `--eos=COSMIC_RAY` and disable `--srhd`; see [[OPT__OUTPUT_SHOCK \| Runtime-Parameters:-Outputs#OPT__OUTPUT_SHOCK]] | <a name="--shock_finder"></a> `SHOCK_FINDER` |
+
 ## In Situ Python Analysis Options
 -- see [[In Situ Python Analysis | In-Situ-Python-Analysis]] for the related runtime parameters and other settings; must enable `--libyt=true`
 

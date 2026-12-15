@@ -6,6 +6,7 @@ Parameters described on this page:
 [OPT__OUTPUT_USER](#OPT__OUTPUT_USER), &nbsp;
 [OPT__OUTPUT_PAR_MODE](#OPT__OUTPUT_PAR_MODE), &nbsp;
 [OPT__OUTPUT_PAR_MESH](#OPT__OUTPUT_PAR_MESH), &nbsp;
+[OPT__OUTPUT_PAR_SHOCK](#OPT__OUTPUT_PAR_SHOCK), &nbsp;
 [OPT__OUTPUT_BASEPS](#OPT__OUTPUT_BASEPS), &nbsp;
 [OPT__OUTPUT_BASE](#OPT__OUTPUT_BASE), &nbsp;
 [OPT__OUTPUT_POT](#OPT__OUTPUT_POT), &nbsp;
@@ -18,6 +19,7 @@ Parameters described on this page:
 [OPT__OUTPUT_CS](#OPT__OUTPUT_CS), &nbsp;
 [OPT__OUTPUT_DIVVEL](#OPT__OUTPUT_DIVVEL), &nbsp;
 [OPT__OUTPUT_MACH](#OPT__OUTPUT_MACH), &nbsp;
+[OPT__OUTPUT_SHOCK](#OPT__OUTPUT_SHOCK), &nbsp;
 [OPT__OUTPUT_DIVMAG](#OPT__OUTPUT_DIVMAG), &nbsp;
 [OPT__OUTPUT_LORENTZ](#OPT__OUTPUT_LORENTZ), &nbsp;
 [OPT__OUTPUT_3VELOCITY](#OPT__OUTPUT_3VELOCITY), &nbsp;
@@ -115,6 +117,20 @@ Map mesh attributes to tracer particles and output them in the HDF5 snapshots.
 Edit `Input__Par_Mesh` to specify the desired mesh attributes. An example file can be found at `example/input/Input__Par_Mesh`.
     * **Restriction:**
 Only applicable when enabling [[--tracer | [Installation]-Option-List#--tracer]] and setting [OPT__OUTPUT_TOTAL](#OPT__OUTPUT_TOTAL) to 1.
+
+<a name="OPT__OUTPUT_PAR_SHOCK"></a>
+* #### `OPT__OUTPUT_PAR_SHOCK` &ensp; (0=off, 1=on) &ensp; [1]
+    * **Description:**
+Add the shock Mach number and the shock dissipation rate (`MeshShockMach` and `MeshShockDiss`) computed by the
+[[shock finder | Shock-Finder]] to the tracer particles in the HDF5 snapshots.
+Unlike the other mesh attributes (see [OPT__OUTPUT_PAR_MESH](#OPT__OUTPUT_PAR_MESH)), they are always mapped from the mesh
+with the nearest-grid-point scheme, regardless of
+[PAR_TR_INTERP](%5BRuntime-Parameters%5D-Particles#PAR_TR_INTERP), since any other scheme would average the field across the shock front.
+They do not depend on `OPT__OUTPUT_PAR_MESH` or `Input__Par_Mesh`.
+    * **Restriction:**
+Only applicable when enabling [[--tracer | [Installation]-Option-List#--tracer]] and [[--shock_finder | [Installation]-Option-List#--shock_finder]],
+and setting [OPT__OUTPUT_SHOCK](#OPT__OUTPUT_SHOCK) and [OPT__OUTPUT_TOTAL](#OPT__OUTPUT_TOTAL) to 1.
+Reset to 0 if `TRACER` or `SHOCK_FINDER` is disabled.
 
 <a name="OPT__OUTPUT_BASEPS"></a>
 * #### `OPT__OUTPUT_BASEPS` &ensp; (0=off, 1=on) &ensp; [0]
@@ -219,6 +235,22 @@ Output the divergence of gas velocity on grids.
     * **Description:**
 Output the Mach number on grids.
     * **Restriction:**
+
+<a name="OPT__OUTPUT_SHOCK"></a>
+* #### `OPT__OUTPUT_SHOCK` &ensp; (0=off, 1=on) &ensp; [0]
+    * **Description:**
+Output the results of a shock finder (Ryu et al. 2003, ApJ 593, 599; Park & Ryu 2019, ApJ 875, 2) on grids as three fields:
+`ShockMach` (fast magnetosonic Mach number; negative for slow shocks; reduces to the sonic Mach number without MHD)
+and `ShockDiss` (shock dissipation rate, i.e., the thermal energy flux generated at the shock, in code units).
+A third field, `ShockResid`, gives an energy-flux consistency check: the energy-flux imbalance across the jump
+(derived independently of the Mach number, which uses the normal-momentum jump only), in units of the dissipation, so it is a rough
+indicator of the reliability of `ShockDiss`. Large values flag shocks that are still unresolved, sit next to another
+discontinuity, or are very weak. It is not a calibrated error: for strong hydro shocks it tracks the relative error of
+`ShockDiss`, but it can overestimate it for MHD slow shocks. All three fields are zero in cells with no detected shock. Shocks are detected along each axis from the Rankine-Hugoniot jump
+conditions around local minima of $\nabla \cdot v$. Each patch is prepared with 6 ghost zones (`SHOCK_GHOST_SIZE`).
+Requires compiling with `--shock_finder=true` (macro `SHOCK_FINDER`).
+    * **Restriction:**
+Only supported by the HDF5 output (`OPT__OUTPUT_TOTAL=1`). Requires `MODEL=HYDRO`, `EOS=EOS_GAMMA` or `EOS_COSMIC_RAY`, and no `SRHD`. With cosmic rays, `ShockMach` uses the effective sound speed and the total (gas+CR) pressure jump, and `ShockDiss` is the total dissipation (gas + CR terms); CR acceleration is not modeled separately.
 
 <a name="OPT__OUTPUT_DIVMAG"></a>
 * #### `OPT__OUTPUT_DIVMAG` &ensp; (0=off, 1=on) &ensp; [0]

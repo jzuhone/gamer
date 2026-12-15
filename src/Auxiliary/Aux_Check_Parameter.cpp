@@ -310,6 +310,24 @@ void Aux_Check_Parameter()
       Aux_Error( ERROR_INFO, "must enable either SERIAL or LOAD_BALANCE for OPT__INIT=3 !!\n" );
 #  endif
 
+#  if ( MODEL == HYDRO )
+   if ( OPT__OUTPUT_SHOCK )
+   {
+#     ifndef SHOCK_FINDER
+      Aux_Error( ERROR_INFO, "OPT__OUTPUT_SHOCK requires the compile-time option SHOCK_FINDER (configure with --shock_finder=true; only HYDRO with EOS_GAMMA or EOS_COSMIC_RAY and without SRHD is supported) !!\n" );
+#     endif
+
+      if ( SHOCK_LIM_XIR <= 1.0 )
+         Aux_Error( ERROR_INFO, "SHOCK_LIM_XIR (%14.7e) must be > 1.0 !!\n", SHOCK_LIM_XIR );
+
+      if ( OPT__OUTPUT_PART )
+         Aux_Message( stderr, "WARNING : OPT__OUTPUT_SHOCK is only supported by the HDF5 output (OPT__OUTPUT_TOTAL=1) !!\n" );
+
+      if ( OPT__OUTPUT_TOTAL != 1 )
+         Aux_Message( stderr, "WARNING : OPT__OUTPUT_SHOCK has no effect unless OPT__OUTPUT_TOTAL=1 (HDF5) !!\n" );
+   }
+#  endif
+
    if ( OPT__OUTPUT_USER_FIELD )
    {
       int NDerField = UserDerField_Num;

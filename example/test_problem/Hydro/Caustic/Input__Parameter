@@ -159,6 +159,7 @@ OPT__OUTPUT_ENTR              0           # output gas entropy [0] ##HYDRO ONLY#
 OPT__OUTPUT_CS                0           # output sound speed [0] ##HYDRO ONLY##
 OPT__OUTPUT_DIVVEL            0           # output divergence(velocity) [0] ##HYDRO ONLY##
 OPT__OUTPUT_MACH              0           # output mach number [0] ##HYDRO ONLY##
+OPT__OUTPUT_SHOCK             0           # output shock Mach number and dissipation rate (ShockMach, ShockDiss, ShockResid) [0] ##SHOCK_FINDER ONLY##
 OPT__OUTPUT_DIVMAG            0           # output |divergence(B)*dh/|B|| [0] ##MHD ONLY##
 OPT__OUTPUT_LORENTZ           0           # output Lorentz factor [0] ##SRHD ONLY##
 OPT__OUTPUT_3VELOCITY         0           # output 3-velocities [0] ##SRHD ONLY##

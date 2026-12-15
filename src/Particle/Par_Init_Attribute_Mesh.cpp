@@ -62,6 +62,11 @@ long Par_Get_MeshIndex( const char *InputLabel )
 //                associated variables
 //
 // Note        :  1. Invoked by Init_GAMER()
+//                2. Input__Par_Mesh is read only when OPT__OUTPUT_PAR_MESH is on
+//                3. When the shock finder (SHOCK_FINDER) and tracer particles (TRACER) are both enabled and
+//                   OPT__OUTPUT_SHOCK and OPT__OUTPUT_PAR_SHOCK are on, two more attributes, MeshShockMach and MeshShockDiss, are appended
+//                   after the fields specified in Input__Par_Mesh
+//                   --> they are always mapped with the NGP scheme (see Par_Output_TracerParticle_Mesh())
 //
 // Parameter   :  None
 //
@@ -73,7 +78,15 @@ void Par_Init_Attribute_Mesh()
    char FileName[] = "Input__Par_Mesh";
 
 // retrieve the number of mesh quantities specified in Input__Par_Mesh
-   const int Mesh_NAttr = Aux_CountRow( FileName );
+   const int Mesh_NAttr_File = ( OPT__OUTPUT_PAR_MESH ) ? Aux_CountRow( FileName ) : 0;
+
+// number of tracer-particle attributes computed by the shock finder
+   int Mesh_NAttr_Shock = 0;
+#  if ( defined TRACER  &&  defined SHOCK_FINDER )
+   if ( OPT__OUTPUT_SHOCK  &&  OPT__OUTPUT_PAR_SHOCK )   Mesh_NAttr_Shock = 2;
+#  endif
+
+   const int Mesh_NAttr = Mesh_NAttr_File + Mesh_NAttr_Shock;
 
    amr->Par->Mesh_Attr_Num = Mesh_NAttr;
 
@@ -102,9 +115,9 @@ void Par_Init_Attribute_Mesh()
    int  NRow=0, NItem;
 
    char *Line = new char [MAX_STRING];
-   FILE *File = fopen( FileName, "r" );
+   FILE *File = ( Mesh_NAttr_File > 0 ) ? fopen( FileName, "r" ) : NULL;
 
-   while ( fgets(Line, MAX_STRING, File) != NULL )
+   while (  File != NULL  &&  fgets(Line, MAX_STRING, File) != NULL  )
    {
       NItem = sscanf( Line, "%s", FirstItem );
 
@@ -125,8 +138,26 @@ void Par_Init_Attribute_Mesh()
    }
 
 
-   fclose( File );
+   if ( File != NULL )   fclose( File );
    delete [] Line;
+
+
+// append the tracer-particle attributes computed by the shock finder
+// --> NGP interpolation is enforced in Par_Output_TracerParticle_Mesh()
+#  if ( defined TRACER  &&  defined SHOCK_FINDER )
+   if ( Mesh_NAttr_Shock > 0 )
+   {
+      amr->Par->Mesh_Attr_Idx[NRow] = Par_MeshIdx_ShockMach;
+      sprintf( amr->Par->Mesh_Attr_Label[NRow], "MeshShockMach" );
+      NRow++;
+
+      amr->Par->Mesh_Attr_Idx[NRow] = Par_MeshIdx_ShockDiss;
+      sprintf( amr->Par->Mesh_Attr_Label[NRow], "MeshShockDiss" );
+      NRow++;
+   }
+#  endif
+
+   if ( NRow != Mesh_NAttr )   Aux_Error( ERROR_INFO, "NRow (%d) != Mesh_NAttr (%d) !!\n", NRow, Mesh_NAttr );
 
 } // FUNCTION : Par_Init_Attribute_Mesh
 

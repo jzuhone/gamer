@@ -50,6 +50,9 @@ This page includes the following topics:
 * [[Feedback | [Runtime-Parameters]-Feedback]]
 -- Feedback parameters
 
+* [[Shock Finder | [Runtime-Parameters]-Shock-Finder]]
+-- Shock finder parameters
+
 * [[Timestep | [Runtime-Parameters]-Timestep]]
 -- Timestep criteria
 

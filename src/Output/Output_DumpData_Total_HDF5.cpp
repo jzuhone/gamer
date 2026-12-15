@@ -402,6 +402,20 @@ void Output_DumpData_Total_HDF5( const char *FileName )
       Aux_Error( ERROR_INFO, "exceed NFIELD_STORED_MAX (%d) !!\n", NFIELD_STORED_MAX );
    if ( OPT__OUTPUT_MACH )    sprintf( FieldLabelOut[MachDumpIdx], "%s", "Mach" );
 
+#  ifdef SHOCK_FINDER
+   const int ShockMachDumpIdx = ( OPT__OUTPUT_SHOCK ) ? NFieldStored++ : NoDump;
+   const int ShockDissDumpIdx = ( OPT__OUTPUT_SHOCK ) ? NFieldStored++ : NoDump;
+   const int ShockResidDumpIdx = ( OPT__OUTPUT_SHOCK ) ? NFieldStored++ : NoDump;
+   if ( ShockResidDumpIdx >= NFIELD_STORED_MAX )
+      Aux_Error( ERROR_INFO, "exceed NFIELD_STORED_MAX (%d) !!\n", NFIELD_STORED_MAX );
+   if ( OPT__OUTPUT_SHOCK )
+   {
+      sprintf( FieldLabelOut[ShockMachDumpIdx], "%s", "ShockMach" );
+      sprintf( FieldLabelOut[ShockDissDumpIdx], "%s", "ShockDiss" );
+      sprintf( FieldLabelOut[ShockResidDumpIdx], "%s", "ShockResid" );
+   }
+#  endif
+
 #  ifdef MHD
    const int DivMagDumpIdx = ( OPT__OUTPUT_DIVMAG ) ? NFieldStored++ : NoDump;
    if ( DivMagDumpIdx >= NFIELD_STORED_MAX )
@@ -908,6 +922,36 @@ void Output_DumpData_Total_HDF5( const char *FileName )
 // allocate the maximum required memory (i.e., with NCOMP_TOTAL fields) for the temporary array Der_FluInTmp[]
    real (*Der_FluInTmp) = new real [ Der_NP*NCOMP_TOTAL*CUBE(DER_NXT) ];
 
+// for the shock finder, which requires more ghost zones than the other derived fields
+#  ifdef SHOCK_FINDER
+   real (*Shock_FluIn)[NCOMP_TOTAL][ CUBE(SHOCK_NXT)            ] = NULL;
+   real (*Shock_MagFC)[NCOMP_MAG  ][ (SHOCK_NXT+1)*SQR(SHOCK_NXT) ] = NULL;
+   real (*Shock_MagCC)             [ CUBE(SHOCK_NXT)            ] = NULL;
+   real (*Shock_Out)               [ CUBE(PS1)                  ] = NULL;
+   real  *Shock_Cache                                             = NULL;   // holds ShockDiss and ShockResid of all patches at one level
+   if ( OPT__OUTPUT_SHOCK )
+   {
+      Shock_FluIn = new real [Der_NP][NCOMP_TOTAL][ CUBE(SHOCK_NXT) ];
+      Shock_Out   = new real [3][ CUBE(PS1) ];
+#     ifdef MHD
+      Shock_MagFC = new real [Der_NP][NCOMP_MAG][ (SHOCK_NXT+1)*SQR(SHOCK_NXT) ];
+      Shock_MagCC = new real [NCOMP_MAG][ CUBE(SHOCK_NXT) ];
+#     endif
+   }
+#  endif
+
+
+// the shock finder needs SHOCK_GHOST_SIZE ghost zones, which can exceed the number of ghost zones (Flu_ParaBuf) that the
+// buffer patches received during the evolution --> the outer cells of the buffer patches are then uninitialized (or stale)
+// and would corrupt the ghost zones prepared by Prepare_PatchData() (e.g., an infinite B field in the interpolation)
+// --> refresh the buffer patches of all levels with SHOCK_GHOST_SIZE ghost zones
+//     (must be called by all ranks, including those without any patch)
+#  ifdef SHOCK_FINDER
+   if ( OPT__OUTPUT_SHOCK  &&  SHOCK_GHOST_SIZE > Flu_ParaBuf )
+      for (int lv=0; lv<NLEVEL; lv++)
+         Buf_GetBufferData( lv, amr->FluSg[lv], amr->MagSg[lv], NULL_INT, DATA_GENERAL, _TOTAL, _MAG, SHOCK_GHOST_SIZE, USELB_YES );
+#  endif
+
 
 // output one level at a time so that data at the same level are consecutive on disk (even for multiple ranks)
    for (int lv=0; lv<NLEVEL; lv++)
@@ -1193,6 +1237,73 @@ void Output_DumpData_Total_HDF5( const char *FileName )
                      } // for (int LocalID=0; LocalID<8; LocalID++)
                   } // for (int PID0=0; PID0<amr->NPatchComma[lv][1]; PID0+=8)
                } // if ( v == MachDumpIdx )
+
+//             d-6b. shock Mach number, dissipation rate, and energy-flux consistency residual
+#              ifdef SHOCK_FINDER
+//             the three fields are computed together by one call to the shock finder per patch
+//             --> when dumping ShockMach (the first of the three, since their dump indices are consecutive), compute all
+//                 three fields for all patches at this level, store ShockMach in FieldData[], and keep ShockDiss and
+//                 ShockResid in Shock_Cache[] until they are dumped
+               else if ( v == ShockMachDumpIdx  ||  v == ShockDissDumpIdx  ||  v == ShockResidDumpIdx )
+               {
+                  const size_t ShockCacheSize1Field = (size_t)amr->NPatchComma[lv][1]*CUBE(PS1);
+
+                  if ( v != ShockMachDumpIdx )
+                  {
+                     if ( Shock_Cache == NULL )   Aux_Error( ERROR_INFO, "Shock_Cache has not been filled !!\n" );
+
+//                   ShockDiss and ShockResid are stored in the first and second halves of Shock_Cache[], respectively
+                     memcpy( FieldData, Shock_Cache + ( ( v == ShockDissDumpIdx ) ? 0 : ShockCacheSize1Field ),
+                             ShockCacheSize1Field*sizeof(real) );
+
+                     if ( v == ShockResidDumpIdx )   { delete [] Shock_Cache;   Shock_Cache = NULL; }
+                  }
+
+                  else
+                  {
+                     Shock_Cache = new real [ 2*ShockCacheSize1Field ];
+
+                     for (int PID0=0; PID0<amr->NPatchComma[lv][1]; PID0+=8)
+                     {
+//                      prepare the input fields with SHOCK_GHOST_SIZE ghost zones
+                        Prepare_PatchData( lv, Time[lv], Shock_FluIn[0][0], Shock_MagFC[0][0], SHOCK_GHOST_SIZE, 1, &PID0,
+                                           _TOTAL, _MAG, OPT__FLU_INT_SCHEME, OPT__MAG_INT_SCHEME, UNIT_PATCH, NSIDE_26,
+                                           IntPhase_No, OPT__BC_FLU, BC_POT_NONE, MinDens_No, MinPres_No, MinTemp_No, MinEntr_No,
+                                           DE_Consistency_No );
+
+                        for (int LocalID=0; LocalID<8; LocalID++)
+                        {
+//                         convert B field from face-centered to cell-centered
+#                          ifdef MHD
+                           for (int k=0; k<SHOCK_NXT; k++)
+                           for (int j=0; j<SHOCK_NXT; j++)
+                           for (int i=0; i<SHOCK_NXT; i++)
+                           {
+                              const int IdxCC = IDX321( i, j, k, SHOCK_NXT, SHOCK_NXT );
+                              real B_CC[NCOMP_MAG];
+
+                              MHD_GetCellCenteredBField( B_CC, Shock_MagFC[LocalID][MAGX], Shock_MagFC[LocalID][MAGY],
+                                                         Shock_MagFC[LocalID][MAGZ], SHOCK_NXT, SHOCK_NXT, SHOCK_NXT, i, j, k );
+
+                              Shock_MagCC[MAGX][IdxCC] = B_CC[MAGX];
+                              Shock_MagCC[MAGY][IdxCC] = B_CC[MAGY];
+                              Shock_MagCC[MAGZ][IdxCC] = B_CC[MAGZ];
+                           }
+#                          endif
+
+//                         compute all three shock fields and store them
+                           const int PID = PID0 + LocalID;
+                           Flu_DerivedField_Shock( Shock_Out[0], Shock_FluIn[LocalID][0], ( Shock_MagCC == NULL ) ? NULL : Shock_MagCC[0],
+                                                   3, SHOCK_NXT, SHOCK_NXT, SHOCK_NXT, SHOCK_GHOST_SIZE, amr->dh[lv] );
+
+                           memcpy( FieldData[PID],                                            Shock_Out[0], FieldSizeOnePatch );
+                           memcpy( Shock_Cache + (size_t)PID*CUBE(PS1),                       Shock_Out[1], FieldSizeOnePatch );
+                           memcpy( Shock_Cache + ShockCacheSize1Field + (size_t)PID*CUBE(PS1), Shock_Out[2], FieldSizeOnePatch );
+                        } // for (int LocalID=0; LocalID<8; LocalID++)
+                     } // for (int PID0=0; PID0<amr->NPatchComma[lv][1]; PID0+=8)
+                  } // if ( v != ShockMachDumpIdx ) ... else
+               } // if ( v == ShockMachDumpIdx  ||  v == ShockDissDumpIdx  ||  v == ShockResidDumpIdx )
+#              endif // #ifdef SHOCK_FINDER
 
 //             d-7. divergence(B field)
 #              ifdef MHD
@@ -1588,6 +1699,13 @@ void Output_DumpData_Total_HDF5( const char *FileName )
    delete [] Der_MagCC;
 #  endif
    delete [] Der_FluInTmp;
+#  ifdef SHOCK_FINDER
+   delete [] Shock_FluIn;
+   delete [] Shock_Out;
+   delete [] Shock_Cache;
+   delete [] Shock_MagFC;
+   delete [] Shock_MagCC;
+#  endif
 
 
 
@@ -1610,7 +1728,7 @@ void Output_DumpData_Total_HDF5( const char *FileName )
    long  MaxNPar1Lv, NParInBuf, ParID;
 
 // prepare particle attributes mapped from mesh quantities
-   if ( OPT__OUTPUT_PAR_MESH )   Par_Output_TracerParticle_Mesh();
+   if ( amr->Par->Mesh_Attr_Num > 0 )   Par_Output_TracerParticle_Mesh();
 
 
 // 6-1. initialize variables
@@ -3165,6 +3283,7 @@ void FillIn_InputPara( InputPara_t &InputPara, const int NFieldStored, char Fiel
 #  ifdef PARTICLE
    InputPara.Opt__Output_Par_Mode        = OPT__OUTPUT_PAR_MODE;
    InputPara.Opt__Output_Par_Mesh        = OPT__OUTPUT_PAR_MESH;
+   InputPara.Opt__Output_Par_Shock       = OPT__OUTPUT_PAR_SHOCK;
 #  endif
    InputPara.Opt__Output_BasePS          = OPT__OUTPUT_BASEPS;
    InputPara.Opt__Output_Base            = OPT__OUTPUT_BASE;
@@ -3184,6 +3303,7 @@ void FillIn_InputPara( InputPara_t &InputPara, const int NFieldStored, char Fiel
    InputPara.Opt__Output_Cs              = OPT__OUTPUT_CS;
    InputPara.Opt__Output_DivVel          = OPT__OUTPUT_DIVVEL;
    InputPara.Opt__Output_Mach            = OPT__OUTPUT_MACH;
+   InputPara.Opt__Output_Shock           = OPT__OUTPUT_SHOCK;
 #  ifdef MHD
    InputPara.Opt__Output_DivMag          = OPT__OUTPUT_DIVMAG;
 #  endif
@@ -3199,6 +3319,13 @@ void FillIn_InputPara( InputPara_t &InputPara, const int NFieldStored, char Fiel
 #  endif
 #  ifdef DUAL_ENERGY
    InputPara.Opt__Output_Dual_Status     = OPT__OUTPUT_DUAL_STATUS;
+#  endif
+#  ifdef SHOCK_FINDER
+   InputPara.Shock_Lim_Xir               = SHOCK_LIM_XIR;
+   InputPara.Shock_Lim_Fs                = SHOCK_LIM_FS;
+   InputPara.Shock_Vsl                   = SHOCK_VSL;
+   InputPara.Shock_Max_Resid             = SHOCK_MAX_RESID;
+   InputPara.Shock_Min_Neigh             = SHOCK_MIN_NEIGH;
 #  endif
 #  endif // #if ( MODEL == HYDRO )
 #  if ( MODEL == ELBDM )
@@ -4285,6 +4412,7 @@ void GetCompound_InputPara( hid_t &H5_TypeID, const int NFieldStored )
 #  ifdef PARTICLE
    H5Tinsert( H5_TypeID, "Opt__Output_Par_Mode",        HOFFSET(InputPara_t,Opt__Output_Par_Mode       ), H5T_NATIVE_INT              );
    H5Tinsert( H5_TypeID, "Opt__Output_Par_Mesh",        HOFFSET(InputPara_t,Opt__Output_Par_Mesh       ), H5T_NATIVE_INT              );
+   H5Tinsert( H5_TypeID, "Opt__Output_Par_Shock",       HOFFSET(InputPara_t,Opt__Output_Par_Shock      ), H5T_NATIVE_INT              );
 #  endif
    H5Tinsert( H5_TypeID, "Opt__Output_BasePS",          HOFFSET(InputPara_t,Opt__Output_BasePS         ), H5T_NATIVE_INT              );
    H5Tinsert( H5_TypeID, "Opt__Output_Base",            HOFFSET(InputPara_t,Opt__Output_Base           ), H5T_NATIVE_INT              );
@@ -4304,6 +4432,7 @@ void GetCompound_InputPara( hid_t &H5_TypeID, const int NFieldStored )
    H5Tinsert( H5_TypeID, "Opt__Output_Cs",              HOFFSET(InputPara_t,Opt__Output_Cs             ), H5T_NATIVE_INT              );
    H5Tinsert( H5_TypeID, "Opt__Output_DivVel",          HOFFSET(InputPara_t,Opt__Output_DivVel         ), H5T_NATIVE_INT              );
    H5Tinsert( H5_TypeID, "Opt__Output_Mach",            HOFFSET(InputPara_t,Opt__Output_Mach           ), H5T_NATIVE_INT              );
+   H5Tinsert( H5_TypeID, "Opt__Output_Shock",           HOFFSET(InputPara_t,Opt__Output_Shock          ), H5T_NATIVE_INT              );
 #  ifdef MHD
    H5Tinsert( H5_TypeID, "Opt__Output_DivMag",          HOFFSET(InputPara_t,Opt__Output_DivMag         ), H5T_NATIVE_INT              );
 #  endif
@@ -4319,6 +4448,13 @@ void GetCompound_InputPara( hid_t &H5_TypeID, const int NFieldStored )
 #  endif
 #  ifdef DUAL_ENERGY
    H5Tinsert( H5_TypeID, "Opt__Output_Dual_Status",     HOFFSET(InputPara_t,Opt__Output_Dual_Status    ), H5T_NATIVE_INT              );
+#  endif
+#  ifdef SHOCK_FINDER
+   H5Tinsert( H5_TypeID, "Shock_Lim_Xir",               HOFFSET(InputPara_t,Shock_Lim_Xir              ), H5T_NATIVE_DOUBLE           );
+   H5Tinsert( H5_TypeID, "Shock_Lim_Fs",                HOFFSET(InputPara_t,Shock_Lim_Fs               ), H5T_NATIVE_DOUBLE           );
+   H5Tinsert( H5_TypeID, "Shock_Vsl",                   HOFFSET(InputPara_t,Shock_Vsl                  ), H5T_NATIVE_DOUBLE           );
+   H5Tinsert( H5_TypeID, "Shock_Max_Resid",             HOFFSET(InputPara_t,Shock_Max_Resid            ), H5T_NATIVE_DOUBLE           );
+   H5Tinsert( H5_TypeID, "Shock_Min_Neigh",             HOFFSET(InputPara_t,Shock_Min_Neigh            ), H5T_NATIVE_INT              );
 #  endif
 #  endif // #if ( MODEL == HYDRO )
 #  if ( MODEL == ELBDM )

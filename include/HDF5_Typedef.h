@@ -780,6 +780,15 @@ struct InputPara_t
    double CR_Diffusion_MinB;
 #  endif
 
+// shock finding
+#  ifdef SHOCK_FINDER
+   double Shock_Lim_Xir;
+   double Shock_Lim_Fs;
+   double Shock_Vsl;
+   double Shock_Max_Resid;
+   int    Shock_Min_Neigh;
+#  endif
+   
 // initialization
    int    Opt__Init;
    int    RestartLoadNRank;
@@ -850,6 +859,7 @@ struct InputPara_t
 #  ifdef PARTICLE
    int    Opt__Output_Par_Mode;
    int    Opt__Output_Par_Mesh;
+   int    Opt__Output_Par_Shock;
 #  endif
    int    Opt__Output_BasePS;
    int    Opt__Output_Base;
@@ -869,6 +879,7 @@ struct InputPara_t
    int    Opt__Output_Cs;
    int    Opt__Output_DivVel;
    int    Opt__Output_Mach;
+   int    Opt__Output_Shock;
 #  ifdef MHD
    int    Opt__Output_DivMag;
 #  endif

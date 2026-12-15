@@ -716,6 +716,16 @@ def load_arguments( sys_setting : SystemSetting ):
                          help="Enable cosmic-ray diffusion. Must enable <--mhd> and <--cosmic_ray>.\n"
                        )
 
+    # A.7 shock finder
+    parser.add_argument( "--shock_finder", type=str2bool, metavar="BOOLEAN", gamer_name="SHOCK_FINDER",
+                         default=False,
+                         depend={"model":"HYDRO"},
+                         constraint={ True:{"model":"HYDRO", "eos":["GAMMA", "COSMIC_RAY"], "srhd":False} },
+                         help="Enable the shock finder, which computes the shock Mach number, dissipation rate, and "\
+                              "energy-flux consistency residual as derived fields (see <OPT__OUTPUT_SHOCK>). "\
+                              "Must use <--eos=GAMMA> or <--eos=COSMIC_RAY> and disable <--srhd>.\n"
+                       )
+
     # B. miscellaneous options
     parser.add_argument( "--nlevel", type=int, metavar="INTEGER", gamer_name="NLEVEL",
                          default=10,

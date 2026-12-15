@@ -518,6 +518,15 @@ void Init_ResetParameter()
    }
 #  endif
 
+#  if ( !defined TRACER  ||  !defined SHOCK_FINDER )
+   if ( OPT__OUTPUT_PAR_SHOCK )
+   {
+      OPT__OUTPUT_PAR_SHOCK = false;
+
+      PRINT_RESET_PARA( OPT__OUTPUT_PAR_SHOCK, FORMAT_INT, "since TRACER or SHOCK_FINDER is disabled" );
+   }
+#  endif
+
 #  endif // #ifdef PARTICLE
 
 
